@@ -9,6 +9,7 @@ import {
   jsonb,
   primaryKey,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 /**
@@ -122,7 +123,8 @@ export const rounds = pgTable(
     scores: jsonb("scores").$type<Record<string, number>>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("rounds_match_idx").on(t.matchId)],
+  // Un numéro de donne n'existe qu'une fois par partie (protège contre les saisies simultanées).
+  (t) => [uniqueIndex("rounds_match_number_idx").on(t.matchId, t.number)],
 );
 
 /** Classement ELO par joueur, par jeu, par groupe. */

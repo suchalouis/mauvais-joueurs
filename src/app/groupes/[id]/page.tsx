@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentPlayer } from "@/lib/player";
 import { getGroupDetail } from "@/lib/groups";
+import { getGroupMatches, hasScoreSheet } from "@/lib/matches";
+import { GAMES, getGame } from "@/games/catalog";
 import { isUuid, MAX_MEMBERS } from "@/lib/group-input";
 import { deleteGroupAction, removeMemberAction } from "../actions";
 import { AddGuestForm, ConfirmButton, CopyInviteButton } from "../forms";
@@ -20,11 +22,45 @@ async function GroupContent({ params }: { params: PageProps<"/groupes/[id]">["pa
   const detail = await getGroupDetail(id, player.id);
   if (!detail) notFound();
   const { group, myRole, members } = detail;
+  const matches = await getGroupMatches(group.id, player.id);
   const isOwner = myRole === "owner";
 
   return (
     <>
       <h1 className="text-2xl font-bold">{group.name}</h1>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-semibold">Parties</h2>
+        <div className="flex flex-wrap gap-2">
+          {GAMES.filter((g) => hasScoreSheet(g.slug)).map((g) => (
+            <Link
+              key={g.slug}
+              href={`/groupes/${group.id}/nouvelle-partie/${g.slug}`}
+              className="rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-700"
+            >
+              Nouvelle partie de {g.name}
+            </Link>
+          ))}
+        </div>
+        {matches.length > 0 && (
+          <ul className="flex flex-col divide-y divide-current/10 rounded-xl border border-current/10">
+            {matches.map((m) => (
+              <li key={m.id}>
+                <Link href={`/parties/${m.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-current/5">
+                  <span className="min-w-0">
+                    <span className="font-medium">{getGame(m.gameSlug)?.name ?? m.gameSlug}</span>
+                    <span className="block truncate text-xs opacity-60">{m.playerNames}</span>
+                  </span>
+                  <span className="shrink-0 text-right text-xs opacity-70">
+                    {m.status === "in_progress" ? "En cours" : "Terminée"}
+                    <span className="block">{m.createdAt.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="flex flex-col gap-3 rounded-xl border border-current/10 p-4">
         <h2 className="font-semibold">Inviter des amis</h2>

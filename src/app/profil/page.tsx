@@ -2,11 +2,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentPlayer } from "@/lib/player";
+import { getPlayerProgress } from "@/lib/matches";
+import { getGame } from "@/games/catalog";
 
-// Page protégée (proxy.ts) : point de départ du futur profil / progression.
+// Page protégée (proxy.ts).
 async function Profile() {
   const player = await getCurrentPlayer();
   if (!player) redirect("/auth/sign-in?redirectTo=/profil");
+  const progress = await getPlayerProgress(player.id);
+  const total = progress.reduce((sum, p) => sum + p.points, 0);
 
   return (
     <>
@@ -14,9 +18,29 @@ async function Profile() {
       <p className="opacity-70">
         Membre depuis le {player.createdAt.toLocaleDateString("fr-FR", { dateStyle: "long" })}.
       </p>
-      <p className="rounded-xl border border-dashed border-current/20 p-6 text-center opacity-60">
-        Ta progression apparaîtra ici après tes premières parties.
-      </p>
+
+      {progress.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-current/20 p-6 text-center opacity-60">
+          Ta progression apparaîtra ici après ta première partie terminée.
+        </p>
+      ) : (
+        <section className="flex flex-col gap-3">
+          <p className="text-4xl font-bold">
+            {total} <span className="text-base font-medium opacity-60">points de progression</span>
+          </p>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {progress.map((p) => (
+              <li key={p.gameSlug} className="rounded-xl border border-current/10 p-4">
+                <p className="font-semibold">{getGame(p.gameSlug)?.name ?? p.gameSlug}</p>
+                <p className="text-2xl font-bold">{p.points} pts</p>
+                <p className="text-sm opacity-60">
+                  {p.played} partie{p.played > 1 ? "s" : ""} · {p.won} victoire{p.won > 1 ? "s" : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
