@@ -1,0 +1,113 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { notFound, redirect } from "next/navigation";
+import { getCurrentPlayer } from "@/lib/player";
+import { getGroupDetail } from "@/lib/groups";
+import { isUuid, MAX_MEMBERS } from "@/lib/group-input";
+import { deleteGroupAction, removeMemberAction } from "../actions";
+import { AddGuestForm, ConfirmButton, CopyInviteButton } from "../forms";
+
+const smallButton = "rounded-lg border border-current/20 px-2.5 py-1 text-xs hover:bg-current/5";
+
+async function GroupContent({ params }: { params: PageProps<"/groupes/[id]">["params"] }) {
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+
+  const player = await getCurrentPlayer();
+  if (!player) redirect(`/auth/sign-in?redirectTo=/groupes/${id}`);
+
+  // Non-membre = groupe « inexistant » : on ne révèle rien.
+  const detail = await getGroupDetail(id, player.id);
+  if (!detail) notFound();
+  const { group, myRole, members } = detail;
+  const isOwner = myRole === "owner";
+
+  return (
+    <>
+      <h1 className="text-2xl font-bold">{group.name}</h1>
+
+      <section className="flex flex-col gap-3 rounded-xl border border-current/10 p-4">
+        <h2 className="font-semibold">Inviter des amis</h2>
+        <p className="text-sm opacity-70">Partage ce code, ou envoie directement le lien :</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <code className="rounded-lg bg-current/10 px-4 py-2 font-mono text-2xl font-bold tracking-[0.3em]">
+            {group.inviteCode}
+          </code>
+          <CopyInviteButton code={group.inviteCode} />
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-semibold">
+          Joueurs ({members.length}/{MAX_MEMBERS})
+        </h2>
+        <ul className="flex flex-col divide-y divide-current/10 rounded-xl border border-current/10">
+          {members.map((m) => (
+            <li key={m.playerId} className="flex items-center justify-between gap-3 px-4 py-3">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{m.displayName}</span>
+                {m.playerId === player.id && <span className="text-xs opacity-60">(toi)</span>}
+                {m.role === "owner" && (
+                  <span className="rounded-full bg-violet-500/15 px-2 py-0.5 text-xs text-violet-700 dark:text-violet-300">
+                    Propriétaire
+                  </span>
+                )}
+                {m.isGuest && (
+                  <span className="rounded-full bg-current/10 px-2 py-0.5 text-xs opacity-70">Invité</span>
+                )}
+              </span>
+
+              {m.role !== "owner" && (isOwner || m.playerId === player.id) && (
+                <form action={removeMemberAction}>
+                  <input type="hidden" name="groupId" value={group.id} />
+                  <input type="hidden" name="playerId" value={m.playerId} />
+                  <ConfirmButton
+                    className={smallButton}
+                    message={
+                      m.playerId === player.id
+                        ? `Quitter le groupe « ${group.name} » ?`
+                        : `Retirer ${m.displayName} du groupe ?`
+                    }
+                  >
+                    {m.playerId === player.id ? "Quitter" : "Retirer"}
+                  </ConfirmButton>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-xl border border-current/10 p-4">
+        <h2 className="font-semibold">Ajouter un invité</h2>
+        <p className="text-sm opacity-70">
+          Pour un ami sans compte : il pourra jouer et apparaître dans les scores. Tu pourras le relier à un vrai compte plus tard.
+        </p>
+        <AddGuestForm groupId={group.id} />
+      </section>
+
+      {isOwner && (
+        <form action={deleteGroupAction} className="mt-4 self-start">
+          <input type="hidden" name="groupId" value={group.id} />
+          <ConfirmButton
+            className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-600 hover:bg-red-500/10 dark:text-red-400"
+            message={`Supprimer définitivement « ${group.name} » et tout son historique ?`}
+          >
+            Supprimer le groupe
+          </ConfirmButton>
+        </form>
+      )}
+    </>
+  );
+}
+
+export default function GroupPage({ params }: PageProps<"/groupes/[id]">) {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-10">
+      <Link href="/groupes" className="text-sm opacity-70 hover:underline">← Mes groupes</Link>
+      <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-current/5" />}>
+        <GroupContent params={params} />
+      </Suspense>
+    </main>
+  );
+}
