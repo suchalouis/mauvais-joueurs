@@ -10,11 +10,13 @@ export interface GameMeta {
   maxPlayers: number;
   hasScoreTracking: boolean;
   hasPlayMode: boolean;
+  /** Nombre de manches fixé par les règles (absent = illimité). */
+  maxRounds?: number;
 }
 
 export const GAMES: GameMeta[] = [
   { slug: "tarot", name: "Tarot", weight: 3, minPlayers: 3, maxPlayers: 5, hasScoreTracking: true, hasPlayMode: false },
-  { slug: "skull-king", name: "Skull King", weight: 2, minPlayers: 2, maxPlayers: 8, hasScoreTracking: true, hasPlayMode: false },
+  { slug: "skull-king", name: "Skull King", weight: 2, minPlayers: 2, maxPlayers: 8, hasScoreTracking: true, hasPlayMode: false, maxRounds: 10 },
   { slug: "loup-garou", name: "Loup-garou", weight: 2, minPlayers: 6, maxPlayers: 18, hasScoreTracking: true, hasPlayMode: true },
 ];
 

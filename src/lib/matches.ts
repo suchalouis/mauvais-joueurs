@@ -7,7 +7,9 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { db } from "@/db";
 import { groupMembers, matchPlayers, matches, players, rounds } from "@/db/schema";
 import { getGame } from "@/games/catalog";
-import { buildTarotInput, type StoredTarotInput, type TarotFormValues } from "@/games/tarot/form";
+import { buildTarotInput, tarotValuesFromRecord, type StoredTarotInput } from "@/games/tarot/form";
+import { buildSkullKingInput } from "@/games/skull-king/form";
+import type { SkullKingRoundInput } from "@/games/skull-king/scoring";
 import { totalScores } from "@/games/tarot/scoring";
 import { rankPlayers } from "./progression";
 import { getGroupDetail, getRole, type Result } from "./groups";
@@ -17,7 +19,13 @@ const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = (error: string): Result<never> => ({ ok: false, error });
 
 /** Jeux dont la feuille de score est implémentée. */
-export const SCORE_SHEET_GAMES = ["tarot"] as const;
+export const SCORE_SHEET_GAMES = ["tarot", "skull-king"] as const;
+
+/** Saisie d'une manche telle qu'elle est stockée en base, selon le jeu. */
+export type StoredRoundInput = StoredTarotInput | SkullKingRoundInput;
+
+/** Valeurs brutes d'un formulaire de manche (champs → chaînes). */
+export type RoundValues = Record<string, string>;
 export const hasScoreSheet = (slug: string) => (SCORE_SHEET_GAMES as readonly string[]).includes(slug);
 
 function isUniqueViolation(err: unknown): boolean {
@@ -86,7 +94,7 @@ export async function getMatch(matchId: string, requesterId: string) {
     rounds: roundRows.map((r) => ({
       id: r.id,
       number: r.number,
-      input: r.input as StoredTarotInput,
+      input: r.input as StoredRoundInput,
       scores: r.scores,
     })),
     totals: totalScores(roundRows.map((r) => r.scores)),
@@ -102,51 +110,72 @@ async function loadEditable(matchId: string, requesterId: string): Promise<Resul
   return ok(data);
 }
 
-function score(data: Loaded, values: TarotFormValues) {
-  if (data.match.gameSlug !== "tarot") return fail("Jeu non géré.");
-  const built = buildTarotInput(values, data.players.map((p) => p.playerId));
-  return built.ok ? ok(built) : fail(built.error);
+/**
+ * Valide la saisie et calcule les points de la manche `roundNumber`.
+ * Le numéro compte pour le Skull King (nombre de cartes = numéro de manche).
+ */
+function score(
+  data: Loaded,
+  values: RoundValues,
+  roundNumber: number,
+): Result<{ input: StoredRoundInput; scores: Record<string, number> }> {
+  const playerIds = data.players.map((p) => p.playerId);
+
+  switch (data.match.gameSlug) {
+    case "tarot": {
+      const built = buildTarotInput(tarotValuesFromRecord(values), playerIds);
+      return built.ok ? ok({ input: built.input, scores: built.result.scores }) : fail(built.error);
+    }
+    case "skull-king": {
+      const built = buildSkullKingInput(values, playerIds, roundNumber);
+      return built.ok ? ok({ input: built.input, scores: built.result.scores }) : fail(built.error);
+    }
+    default:
+      return fail("Jeu non géré.");
+  }
 }
 
-export async function addRound(matchId: string, requesterId: string, values: TarotFormValues): Promise<Result<null>> {
+export async function addRound(matchId: string, requesterId: string, values: RoundValues): Promise<Result<null>> {
   const loaded = await loadEditable(matchId, requesterId);
   if (!loaded.ok) return loaded;
-  const built = score(loaded.value, values);
-  if (!built.ok) return built;
+  const { match, rounds: existing } = loaded.value;
 
-  let number = loaded.value.rounds.length ? loaded.value.rounds[loaded.value.rounds.length - 1].number + 1 : 1;
-  // Deux saisies simultanées visent le même numéro : l'index unique en refuse une, on retente.
+  const maxRounds = getGame(match.gameSlug)?.maxRounds;
+  let number = existing.length ? existing[existing.length - 1].number + 1 : 1;
+
+  // Deux saisies simultanées visent le même numéro : l'index unique en refuse une, on retente
+  // avec le numéro suivant (et on recalcule, car les points peuvent dépendre du numéro).
   for (let attempt = 0; attempt < 3; attempt++, number++) {
+    if (maxRounds && number > maxRounds) return fail(`Les ${maxRounds} manches sont déjà jouées.`);
+    const built = score(loaded.value, values, number);
+    if (!built.ok) return built;
     try {
-      await db.insert(rounds).values({
-        matchId,
-        number,
-        input: built.value.input,
-        scores: built.value.result.scores,
-      });
+      await db.insert(rounds).values({ matchId, number, input: built.value.input, scores: built.value.scores });
       return ok(null);
     } catch (err) {
       if (!isUniqueViolation(err)) throw err;
     }
   }
-  return fail("Impossible d'enregistrer la donne, réessaie.");
+  return fail("Impossible d'enregistrer la manche, réessaie.");
 }
 
 export async function updateRound(
   matchId: string,
   roundId: string,
   requesterId: string,
-  values: TarotFormValues,
+  values: RoundValues,
 ): Promise<Result<null>> {
   const loaded = await loadEditable(matchId, requesterId);
   if (!loaded.ok) return loaded;
-  if (!loaded.value.rounds.some((r) => r.id === roundId)) return fail("Donne introuvable.");
-  const built = score(loaded.value, values);
+  const round = loaded.value.rounds.find((r) => r.id === roundId);
+  if (!round) return fail("Manche introuvable.");
+
+  const built = score(loaded.value, values, round.number);
   if (!built.ok) return built;
 
   await db
     .update(rounds)
-    .set({ input: built.value.input, scores: built.value.result.scores })
+    .set({ input: built.value.input, scores: built.value.scores })
     .where(and(eq(rounds.id, roundId), eq(rounds.matchId, matchId)));
   return ok(null);
 }

@@ -17,7 +17,8 @@ import {
 /** Ce qu'on stocke en base : la saisie sans la liste des joueurs (fixée par la partie). */
 export type StoredTarotInput = Omit<TarotRoundInput, "playerIds">;
 
-export interface TarotFormValues {
+// `type` (et non `interface`) pour rester assignable à Record<string, string>.
+export type TarotFormValues = {
   takerId: string;
   /** À 5 joueurs uniquement ; l'identifiant du preneur = il s'est appelé lui-même. */
   partnerId: string;
@@ -30,7 +31,7 @@ export interface TarotFormValues {
   poignee: string;
   /** "" | "announced_made" | "unannounced_made" | "announced_failed" */
   chelem: string;
-}
+};
 
 export const DEFAULT_VALUES: TarotFormValues = {
   takerId: "",
@@ -102,9 +103,9 @@ export function inputToValues(input: StoredTarotInput): TarotFormValues {
   };
 }
 
-/** Lit les valeurs depuis un FormData (Server Action). */
-export function valuesFromFormData(formData: FormData): TarotFormValues {
-  const get = (key: keyof TarotFormValues) => String(formData.get(key) ?? "");
+/** Lit les valeurs depuis un enregistrement de chaînes (champs d'un formulaire). */
+export function tarotValuesFromRecord(rec: Record<string, string>): TarotFormValues {
+  const get = (key: keyof TarotFormValues) => rec[key] ?? "";
   return {
     takerId: get("takerId"),
     partnerId: get("partnerId"),

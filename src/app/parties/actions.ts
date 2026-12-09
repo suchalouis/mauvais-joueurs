@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePlayer } from "@/lib/player";
 import { isUuid } from "@/lib/group-input";
-import { valuesFromFormData } from "@/games/tarot/form";
 import { addRound, createMatch, deleteLastRound, deleteMatch, finishMatch, updateRound } from "@/lib/matches";
 
 export type MatchFormState = { error?: string };
@@ -30,7 +29,10 @@ export async function saveRoundAction(_prev: MatchFormState, formData: FormData)
   const roundId = field(formData, "roundId");
   if (!isUuid(matchId) || (roundId && !isUuid(roundId))) return { error: "Saisie invalide." };
 
-  const values = valuesFromFormData(formData);
+  // Tous les champs texte du formulaire ; chaque jeu lit ceux qui le concernent.
+  const values: Record<string, string> = {};
+  for (const [key, value] of formData.entries()) if (typeof value === "string") values[key] = value;
+
   const result = roundId
     ? await updateRound(matchId, roundId, player.id, values)
     : await addRound(matchId, player.id, values);

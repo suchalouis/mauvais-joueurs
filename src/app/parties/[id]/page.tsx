@@ -5,11 +5,14 @@ import { getCurrentPlayer } from "@/lib/player";
 import { getMatch } from "@/lib/matches";
 import { isUuid } from "@/lib/group-input";
 import { getGame } from "@/games/catalog";
-import { inputToValues } from "@/games/tarot/form";
+import { inputToValues, type StoredTarotInput } from "@/games/tarot/form";
 import { summarizeRound } from "@/games/tarot/labels";
+import { inputToSkullKingValues, summarizeSkullKingRound } from "@/games/skull-king/form";
+import type { SkullKingRoundInput } from "@/games/skull-king/scoring";
 import { ConfirmButton } from "../../groupes/forms";
 import { deleteLastRoundAction, deleteMatchAction, finishMatchAction } from "../actions";
 import { RoundForm } from "./round-form";
+import { SkullKingForm } from "./skull-king-form";
 import { ScoreChart, playerColor } from "./score-chart";
 
 type Params = PageProps<"/parties/[id]">["params"];
@@ -31,6 +34,10 @@ async function MatchContent({ params, searchParams }: { params: Params; searchPa
   const { match, groupName, players, rounds, totals } = data;
   const game = getGame(match.gameSlug);
   const inProgress = match.status === "in_progress";
+  const isSkullKing = match.gameSlug === "skull-king";
+  const unit = isSkullKing ? "manche" : "donne";
+  const maxRounds = game?.maxRounds;
+  const allPlayed = !!maxRounds && rounds.length >= maxRounds;
   const nameOf = (pid: string) => players.find((p) => p.playerId === pid)?.displayName ?? "?";
 
   const { donne } = await searchParams;
@@ -89,7 +96,7 @@ async function MatchContent({ params, searchParams }: { params: Params; searchPa
             {rounds.length === 0 && (
               <tr>
                 <td colSpan={players.length + 1} className="px-3 py-6 text-center opacity-60">
-                  Aucune donne pour l&apos;instant.
+                  Aucune {unit} pour l&apos;instant.
                 </td>
               </tr>
             )}
@@ -124,26 +131,46 @@ async function MatchContent({ params, searchParams }: { params: Params; searchPa
         rounds={rounds}
       />
 
-      {inProgress && (
+      {inProgress && isSkullKing && (editing || !allPlayed) && (
+        <SkullKingForm
+          key={editing?.id ?? `new-${rounds.length}`}
+          matchId={match.id}
+          players={players.map((p) => ({ id: p.playerId, name: p.displayName }))}
+          roundNumber={editing?.number ?? rounds.length + 1}
+          totalRounds={maxRounds ?? 10}
+          initial={editing ? inputToSkullKingValues(editing.input as SkullKingRoundInput) : undefined}
+          roundId={editing?.id}
+        />
+      )}
+
+      {inProgress && !isSkullKing && (
         <RoundForm
           key={editing?.id ?? `new-${rounds.length}`}
           matchId={match.id}
           players={players.map((p) => ({ id: p.playerId, name: p.displayName }))}
-          initial={editing ? inputToValues(editing.input) : undefined}
+          initial={editing ? inputToValues(editing.input as StoredTarotInput) : undefined}
           roundId={editing?.id}
           roundNumber={editing?.number ?? rounds.length + 1}
         />
       )}
 
+      {inProgress && allPlayed && !editing && (
+        <p className="rounded-xl bg-emerald-500/10 p-4 text-sm text-emerald-800 dark:text-emerald-300">
+          Les {maxRounds} manches sont jouées : tu peux terminer la partie pour enregistrer le classement.
+        </p>
+      )}
+
       {rounds.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-semibold">Historique des donnes</h2>
+          <h2 className="font-semibold">Historique des {unit}s</h2>
           <ul className="flex flex-col divide-y divide-current/10 rounded-xl border border-current/10">
             {[...rounds].reverse().map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                 <span>
                   <span className="mr-2 font-mono opacity-60">{r.number}.</span>
-                  {summarizeRound(r.input, nameOf)}
+                  {isSkullKing
+                    ? summarizeSkullKingRound(r.input as SkullKingRoundInput, nameOf)
+                    : summarizeRound(r.input as StoredTarotInput, nameOf)}
                 </span>
                 {inProgress && (
                   <Link href={`/parties/${match.id}?donne=${r.id}`} className="shrink-0 text-xs font-medium underline">
@@ -161,8 +188,8 @@ async function MatchContent({ params, searchParams }: { params: Params; searchPa
           {rounds.length > 0 && (
             <form action={deleteLastRoundAction}>
               <input type="hidden" name="matchId" value={match.id} />
-              <ConfirmButton className={secondaryButton} message="Annuler la dernière donne saisie ?">
-                Annuler la dernière donne
+              <ConfirmButton className={secondaryButton} message={`Annuler la dernière ${unit} saisie ?`}>
+                Annuler la dernière {unit}
               </ConfirmButton>
             </form>
           )}
@@ -170,7 +197,7 @@ async function MatchContent({ params, searchParams }: { params: Params; searchPa
             <input type="hidden" name="matchId" value={match.id} />
             <ConfirmButton
               className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-              message="Terminer la partie ? Le classement et les points de progression seront enregistrés, et les donnes ne seront plus modifiables."
+              message={`Terminer la partie ? Le classement et les points de progression seront enregistrés, et les ${unit}s ne seront plus modifiables.`}
             >
               Terminer la partie
             </ConfirmButton>
