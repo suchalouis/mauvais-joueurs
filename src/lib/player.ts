@@ -1,4 +1,5 @@
 import "server-only";
+import { connection } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { players } from "@/db/schema";
@@ -11,6 +12,11 @@ export type Player = typeof players.$inferSelect;
  * Retourne null si personne n'est connecté.
  */
 export async function getCurrentPlayer(): Promise<Player | null> {
+  // Attend une vraie requête : le prérendu s'arrête ici. Sans ça, le SDK d'auth lit les cookies
+  // pendant le prérendu, React rejette l'appel une fois le prérendu fini, et le SDK journalise
+  // cette rejection normale comme une erreur à chaque visite (sans effet pour l'utilisateur).
+  await connection();
+
   const { data: session } = await auth.getSession();
   const user = session?.user;
   if (!user) return null;
