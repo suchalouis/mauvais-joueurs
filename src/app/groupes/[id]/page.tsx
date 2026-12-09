@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentPlayer } from "@/lib/player";
 import { getGroupDetail } from "@/lib/groups";
-import { getGroupMatches, hasScoreSheet } from "@/lib/matches";
+import { getGroupLeaderboard, getGroupMatches, hasScoreSheet } from "@/lib/matches";
 import { GAMES, getGame } from "@/games/catalog";
 import { isUuid, MAX_MEMBERS } from "@/lib/group-input";
 import { deleteGroupAction, removeMemberAction } from "../actions";
@@ -22,7 +22,11 @@ async function GroupContent({ params }: { params: PageProps<"/groupes/[id]">["pa
   const detail = await getGroupDetail(id, player.id);
   if (!detail) notFound();
   const { group, myRole, members } = detail;
-  const matches = await getGroupMatches(group.id, player.id);
+  const [matches, board] = await Promise.all([
+    getGroupMatches(group.id, player.id),
+    getGroupLeaderboard(group.id, player.id),
+  ]);
+  const podium = (board ?? []).filter((e) => e.played > 0).slice(0, 3);
   const isOwner = myRole === "owner";
 
   return (
@@ -59,6 +63,30 @@ async function GroupContent({ params }: { params: PageProps<"/groupes/[id]">["pa
               </li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-semibold">Classement</h2>
+          <Link href={`/groupes/${group.id}/classement`} className="text-sm font-medium underline">
+            Voir tout
+          </Link>
+        </div>
+        {podium.length === 0 ? (
+          <p className="text-sm opacity-60">Le classement apparaîtra après la première partie terminée.</p>
+        ) : (
+          <ol className="flex flex-col divide-y divide-current/10 rounded-xl border border-current/10">
+            {podium.map((e) => (
+              <li key={e.playerId} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                <span className="flex items-center gap-3">
+                  <span className="w-6 text-center text-lg">{["🥇", "🥈", "🥉"][e.rank - 1] ?? e.rank}</span>
+                  <span className="font-medium">{e.displayName}</span>
+                </span>
+                <span className="font-mono text-sm font-bold">{e.points} pts</span>
+              </li>
+            ))}
+          </ol>
         )}
       </section>
 

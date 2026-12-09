@@ -10,7 +10,8 @@ import { getGame } from "@/games/catalog";
 import { buildTarotInput, type StoredTarotInput, type TarotFormValues } from "@/games/tarot/form";
 import { totalScores } from "@/games/tarot/scoring";
 import { rankPlayers } from "./progression";
-import { getRole, type Result } from "./groups";
+import { getGroupDetail, getRole, type Result } from "./groups";
+import { buildLeaderboard } from "./leaderboard";
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = (error: string): Result<never> => ({ ok: false, error });
@@ -213,6 +214,35 @@ export async function getGroupMatches(groupId: string, requesterId: string, limi
     .where(eq(matches.groupId, groupId))
     .orderBy(desc(matches.createdAt))
     .limit(limit);
+}
+
+/**
+ * Classement d'un groupe sur ses parties terminées (tous jeux, ou un seul via `gameSlug`).
+ * Réservé aux membres : null sinon.
+ */
+export async function getGroupLeaderboard(groupId: string, requesterId: string, gameSlug?: string) {
+  const detail = await getGroupDetail(groupId, requesterId);
+  if (!detail) return null;
+
+  const stats = await db
+    .select({
+      playerId: matchPlayers.playerId,
+      played: sql<number>`count(*)::int`,
+      won: sql<number>`count(*) filter (where ${matchPlayers.rank} = 1)::int`,
+      points: sql<number>`coalesce(sum(${matchPlayers.progressPoints}), 0)::int`,
+    })
+    .from(matchPlayers)
+    .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
+    .where(
+      and(
+        eq(matches.groupId, groupId),
+        eq(matches.status, "finished"),
+        gameSlug ? eq(matches.gameSlug, gameSlug) : undefined,
+      ),
+    )
+    .groupBy(matchPlayers.playerId);
+
+  return buildLeaderboard(detail.members, stats);
 }
 
 /** Progression d'un joueur par jeu (parties terminées uniquement). */
