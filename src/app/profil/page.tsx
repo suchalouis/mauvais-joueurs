@@ -3,13 +3,15 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentPlayer } from "@/lib/player";
 import { getPlayerProgress } from "@/lib/matches";
+import { getPlayerBadges } from "@/lib/stats";
+import { BadgeSection } from "./badge-section";
 import { getGame } from "@/games/catalog";
 
 // Page protégée (proxy.ts).
 async function Profile() {
   const player = await getCurrentPlayer();
   if (!player) redirect("/auth/sign-in?redirectTo=/profil");
-  const progress = await getPlayerProgress(player.id);
+  const [progress, { badges, seasonTitles }] = await Promise.all([getPlayerProgress(player.id), getPlayerBadges(player.id)]);
   const total = progress.reduce((sum, p) => sum + p.points, 0);
 
   return (
@@ -41,6 +43,8 @@ async function Profile() {
           </ul>
         </section>
       )}
+
+      <BadgeSection badges={badges} seasonTitles={seasonTitles} />
     </>
   );
 }

@@ -6,6 +6,7 @@ import { getGroupDetail } from "@/lib/groups";
 import { getGroupLeaderboard, getGroupMatches, hasScoreSheet } from "@/lib/matches";
 import { GAMES, getGame } from "@/games/catalog";
 import { WOLF_SLUG } from "@/lib/wolf";
+import { seasonKeyOf, seasonLabel } from "@/lib/seasons";
 import { isUuid, MAX_MEMBERS } from "@/lib/group-input";
 import { deleteGroupAction, removeMemberAction } from "../actions";
 import { AddGuestForm, ConfirmButton, CopyInviteButton } from "../forms";
@@ -23,9 +24,11 @@ async function GroupContent({ params }: { params: PageProps<"/groupes/[id]">["pa
   const detail = await getGroupDetail(id, player.id);
   if (!detail) notFound();
   const { group, myRole, members } = detail;
+  // Le podium est celui de la saison en cours (le classement complet et le palmarès sont sur sa page).
+  const season = seasonKeyOf(new Date());
   const [matches, board] = await Promise.all([
     getGroupMatches(group.id, player.id),
-    getGroupLeaderboard(group.id, player.id),
+    getGroupLeaderboard(group.id, player.id, { season }),
   ]);
   const podium = (board ?? []).filter((e) => e.played > 0).slice(0, 3);
   const isOwner = myRole === "owner";
@@ -69,13 +72,15 @@ async function GroupContent({ params }: { params: PageProps<"/groupes/[id]">["pa
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold">Classement</h2>
+          <h2 className="font-semibold">
+            Classement <span className="text-sm font-normal opacity-60">· saison {seasonLabel(season)}</span>
+          </h2>
           <Link href={`/groupes/${group.id}/classement`} className="text-sm font-medium underline">
             Voir tout
           </Link>
         </div>
         {podium.length === 0 ? (
-          <p className="text-sm opacity-60">Le classement apparaîtra après la première partie terminée.</p>
+          <p className="text-sm opacity-60">Le classement de la saison apparaîtra après la première partie terminée.</p>
         ) : (
           <ol className="flex flex-col divide-y divide-current/10 rounded-xl border border-current/10">
             {podium.map((e) => (

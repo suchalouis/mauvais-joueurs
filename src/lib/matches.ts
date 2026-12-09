@@ -14,6 +14,7 @@ import { totalScores } from "@/games/tarot/scoring";
 import { rankPlayers } from "./progression";
 import { getGroupDetail, getRole, type Result } from "./groups";
 import { buildLeaderboard } from "./leaderboard";
+import { seasonKeySql } from "./seasons";
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = (error: string): Result<never> => ({ ok: false, error });
@@ -246,14 +247,22 @@ export async function getGroupMatches(groupId: string, requesterId: string, limi
 }
 
 /**
- * Classement d'un groupe sur ses parties terminées (tous jeux, ou un seul via `gameSlug`).
- * Réservé aux membres : null sinon.
+ * Classement d'un groupe sur ses parties terminées : tous jeux et toutes saisons, ou filtré par
+ * `gameSlug` et/ou `season` (clé « 2026-T4 », voir seasons.ts). Réservé aux membres : null sinon.
  */
-export async function getGroupLeaderboard(groupId: string, requesterId: string, gameSlug?: string) {
+export async function getGroupLeaderboard(
+  groupId: string,
+  requesterId: string,
+  opts: { gameSlug?: string; season?: string } = {},
+) {
   const detail = await getGroupDetail(groupId, requesterId);
   if (!detail) return null;
+  return buildLeaderboard(detail.members, await getSeasonStats(groupId, opts));
+}
 
-  const stats = await db
+/** Statistiques par joueur des parties terminées d'un groupe (jeu et/ou saison optionnels). */
+export async function getSeasonStats(groupId: string, opts: { gameSlug?: string; season?: string } = {}) {
+  return db
     .select({
       playerId: matchPlayers.playerId,
       played: sql<number>`count(*)::int`,
@@ -266,12 +275,11 @@ export async function getGroupLeaderboard(groupId: string, requesterId: string, 
       and(
         eq(matches.groupId, groupId),
         eq(matches.status, "finished"),
-        gameSlug ? eq(matches.gameSlug, gameSlug) : undefined,
+        opts.gameSlug ? eq(matches.gameSlug, opts.gameSlug) : undefined,
+        opts.season ? sql`${sql.raw(seasonKeySql('"matches"."finished_at"'))} = ${opts.season}` : undefined,
       ),
     )
     .groupBy(matchPlayers.playerId);
-
-  return buildLeaderboard(detail.members, stats);
 }
 
 /** Progression d'un joueur par jeu (parties terminées uniquement). */
