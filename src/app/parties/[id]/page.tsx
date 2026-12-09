@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentPlayer } from "@/lib/player";
 import { getMatch } from "@/lib/matches";
+import { getWolfView } from "@/lib/wolf";
 import { isUuid } from "@/lib/group-input";
 import { getGame } from "@/games/catalog";
 import { inputToValues, type StoredTarotInput } from "@/games/tarot/form";
@@ -13,6 +14,7 @@ import { ConfirmButton } from "../../groupes/forms";
 import { deleteLastRoundAction, deleteMatchAction, finishMatchAction } from "../actions";
 import { RoundForm } from "./round-form";
 import { SkullKingForm } from "./skull-king-form";
+import { WolfGame } from "./wolf-game";
 import { ScoreChart, playerColor } from "./score-chart";
 
 type Params = PageProps<"/parties/[id]">["params"];
@@ -31,6 +33,13 @@ async function MatchContent({ params, searchParams }: { params: Params; searchPa
 
   const data = await getMatch(id, player.id);
   if (!data) notFound();
+
+  // Mode jeu (loup-garou) : écran dédié, chaque joueur reçoit sa propre vue.
+  if (data.match.mode === "play") {
+    const info = await getWolfView(id, player.id);
+    if (!info) notFound();
+    return <WolfGame matchId={id} initial={info.view} groupId={info.groupId} groupName={info.groupName} />;
+  }
   const { match, groupName, players, rounds, totals } = data;
   const game = getGame(match.gameSlug);
   const inProgress = match.status === "in_progress";

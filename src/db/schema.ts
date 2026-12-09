@@ -85,7 +85,7 @@ export const matches = pgTable(
     status: matchStatus("status").notNull().default("lobby"),
     /** Règles maison / options de la partie. */
     settings: jsonb("settings").notNull().default({}),
-    /** État public du mode jeu (visible par tous). */
+    /** Mode jeu : état COMPLET côté serveur, secrets compris. Jamais renvoyé tel quel au client (voir viewFor). */
     publicState: jsonb("public_state"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),

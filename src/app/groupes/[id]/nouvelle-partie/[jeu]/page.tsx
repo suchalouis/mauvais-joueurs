@@ -6,12 +6,15 @@ import { getGroupDetail } from "@/lib/groups";
 import { hasScoreSheet } from "@/lib/matches";
 import { isUuid } from "@/lib/group-input";
 import { getGame } from "@/games/catalog";
+import { WOLF_SLUG } from "@/lib/wolf";
 import { NewMatchForm } from "../../../../parties/new-match-form";
+import { WolfNewMatchForm } from "../../../../parties/wolf-new-match-form";
 
 async function Content({ params }: { params: PageProps<"/groupes/[id]/nouvelle-partie/[jeu]">["params"] }) {
   const { id, jeu } = await params;
   const game = getGame(jeu);
-  if (!isUuid(id) || !game || !hasScoreSheet(jeu)) notFound();
+  const isWolf = jeu === WOLF_SLUG;
+  if (!isUuid(id) || !game || (!hasScoreSheet(jeu) && !isWolf)) notFound();
 
   const player = await getCurrentPlayer();
   if (!player) redirect(`/auth/sign-in?redirectTo=/groupes/${id}/nouvelle-partie/${jeu}`);
@@ -24,13 +27,23 @@ async function Content({ params }: { params: PageProps<"/groupes/[id]/nouvelle-p
         <Link href={`/groupes/${id}`} className="text-sm opacity-70 hover:underline">← {detail.group.name}</Link>
         <h1 className="text-2xl font-bold">Nouvelle partie de {game.name}</h1>
       </div>
-      <NewMatchForm
-        groupId={id}
-        gameSlug={jeu}
-        members={detail.members}
-        min={game.minPlayers}
-        max={game.maxPlayers}
-      />
+      {isWolf ? (
+        <WolfNewMatchForm
+          groupId={id}
+          members={detail.members}
+          min={game.minPlayers}
+          max={game.maxPlayers}
+          meId={player.id}
+        />
+      ) : (
+        <NewMatchForm
+          groupId={id}
+          gameSlug={jeu}
+          members={detail.members}
+          min={game.minPlayers}
+          max={game.maxPlayers}
+        />
+      )}
     </>
   );
 }
