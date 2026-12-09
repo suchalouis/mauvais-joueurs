@@ -8,5 +8,6 @@ export default auth.middleware({
 });
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // Le manifeste et les icônes sont lus par le navigateur sans session : ils restent publics.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest|icon|apple-icon).*)"],
 };
