@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "All Games",
+  title: "Mauvais Joueurs",
   description: "Jeux de société entre amis : parties et suivi des scores",
 };
 

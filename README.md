@@ -1,4 +1,4 @@
-# All Games
+# Mauvais Joueurs
 
 Web app pour jouer et suivre les scores de jeux de société entre amis.
 

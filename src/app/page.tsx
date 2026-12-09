@@ -37,7 +37,7 @@ export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-4 py-10">
       <header className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">🎲 All Games</h1>
+        <h1 className="text-2xl font-bold">🎲 Mauvais Joueurs</h1>
         <Suspense fallback={<span className="h-8 w-24 animate-pulse rounded-lg bg-current/10" />}>
           <UserBar />
         </Suspense>
