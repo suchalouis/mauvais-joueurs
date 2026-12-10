@@ -44,6 +44,12 @@ async function Profile() {
         </section>
       )}
 
+      {progress.length > 0 && (
+        <Link href="/profil/statistiques" className="rounded-xl border border-current/10 px-4 py-3 font-medium hover:bg-current/5">
+          📊 Voir mes statistiques détaillées →
+        </Link>
+      )}
+
       <BadgeSection badges={badges} seasonTitles={seasonTitles} />
     </>
   );
