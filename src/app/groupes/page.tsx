@@ -7,7 +7,7 @@ import { CreateGroupForm, JoinGroupForm } from "./forms";
 
 async function MyGroups() {
   const player = await getCurrentPlayer();
-  if (!player) redirect("/auth/sign-in");
+  if (!player) redirect("/auth/sign-in?redirectTo=/groupes");
   const groups = await getMyGroups(player.id);
 
   if (groups.length === 0) {
