@@ -16,6 +16,8 @@ import { RoundForm } from "./round-form";
 import { SkullKingForm } from "./skull-king-form";
 import { WolfGame } from "./wolf-game";
 import { ScoreChart, playerColor } from "./score-chart";
+import { tableTurn } from "@/lib/seating";
+import { TableView } from "../table-view";
 
 type Params = PageProps<"/parties/[id]">["params"];
 type SearchParams = PageProps<"/parties/[id]">["searchParams"];
@@ -52,6 +54,12 @@ async function MatchContent({ params, searchParams }: { params: Params; searchPa
   const { donne } = await searchParams;
   const editing = inProgress && typeof donne === "string" ? rounds.find((r) => r.id === donne) : undefined;
 
+  // Plan de table : le donneur tourne à chaque manche, dans le sens de jeu du jeu.
+  const direction = game?.playDirection;
+  const turnRound = editing?.number ?? rounds.length + 1;
+  const showTable = inProgress && !!direction && players.length >= 2 && (!!editing || !allPlayed);
+  const turn = showTable ? tableTurn(players.map((p) => ({ id: p.playerId, name: p.displayName })), turnRound, direction) : null;
+
   const ranking = !inProgress ? [...players].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)) : [];
 
   return (
@@ -85,6 +93,23 @@ async function MatchContent({ params, searchParams }: { params: Params; searchPa
               </li>
             ))}
           </ol>
+        </section>
+      )}
+
+      {turn && (
+        <section className="flex flex-col gap-3 rounded-xl border border-current/10 p-4" aria-label="Plan de table">
+          <h2 className="font-semibold">
+            {unit === "manche" ? "Manche" : "Donne"} {turnRound} : <span className="text-violet-600 dark:text-violet-300">{turn.dealer.name}</span> distribue
+          </h2>
+          <p className="text-sm opacity-70">
+            {turn.leader.name} commence ({direction === "counterclockwise" ? "à droite du donneur" : "à gauche du donneur"}).
+          </p>
+          <TableView
+            players={players.map((p) => ({ id: p.playerId, name: p.displayName }))}
+            dealerId={turn.dealer.id}
+            leaderId={turn.leader.id}
+            meId={player.id}
+          />
         </section>
       )}
 

@@ -12,11 +12,13 @@ export interface GameMeta {
   hasPlayMode: boolean;
   /** Nombre de manches fixé par les règles (absent = illimité). */
   maxRounds?: number;
+  /** Sens de jeu autour de la table, pour les jeux où un donneur distribue à chaque manche. */
+  playDirection?: "clockwise" | "counterclockwise";
 }
 
 export const GAMES: GameMeta[] = [
-  { slug: "tarot", name: "Tarot", weight: 3, minPlayers: 3, maxPlayers: 5, hasScoreTracking: true, hasPlayMode: false },
-  { slug: "skull-king", name: "Skull King", weight: 2, minPlayers: 2, maxPlayers: 8, hasScoreTracking: true, hasPlayMode: false, maxRounds: 10 },
+  { slug: "tarot", name: "Tarot", weight: 3, minPlayers: 3, maxPlayers: 5, hasScoreTracking: true, hasPlayMode: false, playDirection: "counterclockwise" },
+  { slug: "skull-king", name: "Skull King", weight: 2, minPlayers: 2, maxPlayers: 8, hasScoreTracking: true, hasPlayMode: false, maxRounds: 10, playDirection: "clockwise" },
   { slug: "loup-garou", name: "Loup-garou", weight: 2, minPlayers: 6, maxPlayers: 18, hasScoreTracking: true, hasPlayMode: true },
 ];
 

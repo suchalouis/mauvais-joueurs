@@ -2,6 +2,7 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { createWolfMatchAction, type WolfFormState } from "./loup-garou-actions";
+import { SeatPicker } from "./seat-picker";
 import { ROLE_HELP, ROLE_TITLES, SPECIAL_ROLES, composeRoles, type Role, type SpecialRole } from "@/games/loup-garou/engine";
 
 /** « 2 loups-garous », « 3 villageois » : seul le loup-garou prend un s. */
@@ -30,7 +31,6 @@ export function WolfNewMatchForm({
   const valid = count >= min && count <= max;
   const iPlay = selected.includes(meId);
 
-  const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const toggleRole = (r: SpecialRole) => setEnabled((e) => (e.includes(r) ? e.filter((x) => x !== r) : [...e, r]));
 
   // Aperçu de la composition (la même fonction que celle qui distribue les rôles).
@@ -52,34 +52,16 @@ export function WolfNewMatchForm({
         {iPlay ? " Tu joueras aussi." : " Tu ne joues pas : tu verras tous les rôles."}
       </p>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">
-          Qui joue ? <span className="font-normal opacity-60">({min} à {max} joueurs, avec un compte)</span>
-        </legend>
-        {members.map((m) => {
-          const checked = selected.includes(m.playerId);
-          const disabled = m.isGuest || (!checked && count >= max);
-          return (
-            <label
-              key={m.playerId}
-              className={`flex items-center gap-3 rounded-xl border px-4 py-3 transition ${checked ? "border-violet-600 bg-violet-500/10" : "border-current/10 hover:bg-current/5"} ${disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"}`}
-            >
-              <input
-                type="checkbox"
-                name="playerId"
-                value={m.playerId}
-                checked={checked}
-                disabled={disabled}
-                onChange={() => toggle(m.playerId)}
-                className="size-5 accent-violet-600"
-              />
-              <span className="font-medium">{m.displayName}</span>
-              {m.playerId === meId && <span className="rounded-full bg-current/10 px-2 py-0.5 text-xs opacity-70">Toi</span>}
-              {m.isGuest && <span className="rounded-full bg-current/10 px-2 py-0.5 text-xs opacity-70">Invité sans compte</span>}
-            </label>
-          );
-        })}
-      </fieldset>
+      <SeatPicker
+        members={members}
+        selected={selected}
+        onChange={setSelected}
+        min={min}
+        max={max}
+        meId={meId}
+        allowGuests={false}
+        orderHint="Place-les comme autour de la vraie table, dans le sens des aiguilles d'une montre : la liste des joueurs de la partie suivra cet ordre, pour savoir qui est voisin de qui."
+      />
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-medium">Rôles spéciaux</legend>
