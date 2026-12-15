@@ -41,7 +41,7 @@ function Duel({ title, v, tone }: { title: string; v: Rivalry | null; tone: stri
 
 async function Content() {
   const player = await getCurrentPlayer();
-  if (!player) redirect("/auth/sign-in?redirectTo=/profil/statistiques");
+  if (!player) redirect("/bienvenue?redirectTo=/profil/statistiques");
   const s = await getPlayerStats(player.id);
 
   if (s.played === 0) {

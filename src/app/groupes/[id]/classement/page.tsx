@@ -18,7 +18,7 @@ async function Content({ params, searchParams }: { params: Props["params"]; sear
   if (!isUuid(id)) notFound();
 
   const player = await getCurrentPlayer();
-  if (!player) redirect(`/auth/sign-in?redirectTo=/groupes/${id}/classement`);
+  if (!player) redirect(`/bienvenue?redirectTo=/groupes/${id}/classement`);
 
   const current = seasonKeyOf(new Date());
   const { saison } = await searchParams;

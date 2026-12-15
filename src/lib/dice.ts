@@ -36,15 +36,15 @@ export async function createDiceMatch(groupId: string, requesterId: string, play
     return fail(`Les dés menteurs se jouent de ${game.minPlayers} à ${game.maxPlayers} joueurs.`);
   }
 
-  // Les dés sont secrets : chacun joue sur son téléphone, donc il faut un compte et être membre du groupe.
+  // Les dés sont secrets : chacun joue sur son téléphone (avec un compte ou en invité), et doit être membre du groupe.
   const rows = await db
-    .select({ id: players.id, name: players.displayName, authUserId: players.authUserId })
+    .select({ id: players.id, name: players.displayName, authUserId: players.authUserId, guestTokenHash: players.guestTokenHash })
     .from(players)
     .innerJoin(groupMembers, and(eq(groupMembers.playerId, players.id), eq(groupMembers.groupId, groupId)))
     .where(inArray(players.id, ids));
   if (rows.length !== ids.length) return fail("Tous les joueurs doivent faire partie du groupe.");
-  const guest = rows.find((r) => r.authUserId === null);
-  if (guest) return fail(`${guest.name} n'a pas de compte : chaque joueur doit jouer depuis son téléphone.`);
+  const guest = rows.find((r) => r.authUserId === null && r.guestTokenHash === null);
+  if (guest) return fail(`${guest.name} a été ajouté à la main : chaque joueur doit jouer depuis son téléphone.`);
 
   const state = createGame({
     playerIds: ids,

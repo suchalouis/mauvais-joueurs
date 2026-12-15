@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { getCurrentPlayer } from "@/lib/player";
+import { getCurrentPlayer, isGuestPlayer } from "@/lib/player";
 import { getPlayerProgress } from "@/lib/matches";
 import { getPlayerBadges } from "@/lib/stats";
 import { BadgeSection } from "./badge-section";
 import { getGame } from "@/games/catalog";
 
-// Page protégée (proxy.ts).
+// Page protégée (proxy.ts) : compte ou invité.
 async function Profile() {
   const player = await getCurrentPlayer();
-  if (!player) redirect("/auth/sign-in?redirectTo=/profil");
+  if (!player) redirect("/bienvenue?redirectTo=/profil");
   const [progress, { badges, seasonTitles }] = await Promise.all([getPlayerProgress(player.id), getPlayerBadges(player.id)]);
   const total = progress.reduce((sum, p) => sum + p.points, 0);
 
@@ -20,6 +20,16 @@ async function Profile() {
       <p className="opacity-70">
         Membre depuis le {player.createdAt.toLocaleDateString("fr-FR", { dateStyle: "long" })}.
       </p>
+
+      {isGuestPlayer(player) && (
+        <p className="rounded-xl border border-violet-500/40 bg-violet-500/5 p-4 text-sm">
+          Tu joues sans compte : ta progression n&apos;existe que sur ce téléphone.{" "}
+          <Link href="/auth/sign-up?redirectTo=/profil" className="font-semibold underline">
+            Crée un compte
+          </Link>{" "}
+          pour la garder (tes groupes et tes parties sont conservés).
+        </p>
+      )}
 
       {progress.length === 0 ? (
         <p className="rounded-xl border border-dashed border-current/20 p-6 text-center opacity-60">

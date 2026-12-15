@@ -48,15 +48,15 @@ export async function createWolfMatch(
     return fail(`Le loup-garou se joue de ${game.minPlayers} à ${game.maxPlayers} joueurs.`);
   }
 
-  // Chacun joue sur son téléphone : il faut un compte, et être membre du groupe.
+  // Chacun joue sur son téléphone (avec un compte ou en invité), et doit être membre du groupe.
   const rows = await db
-    .select({ id: players.id, name: players.displayName, authUserId: players.authUserId })
+    .select({ id: players.id, name: players.displayName, authUserId: players.authUserId, guestTokenHash: players.guestTokenHash })
     .from(players)
     .innerJoin(groupMembers, and(eq(groupMembers.playerId, players.id), eq(groupMembers.groupId, groupId)))
     .where(inArray(players.id, ids));
   if (rows.length !== ids.length) return fail("Tous les joueurs doivent faire partie du groupe.");
-  const guest = rows.find((r) => r.authUserId === null);
-  if (guest) return fail(`${guest.name} n'a pas de compte : chaque joueur doit jouer depuis son téléphone.`);
+  const guest = rows.find((r) => r.authUserId === null && r.guestTokenHash === null);
+  if (guest) return fail(`${guest.name} a été ajouté à la main : chaque joueur doit jouer depuis son téléphone.`);
 
   const state = createGame({
     playerIds: ids,

@@ -1,9 +1,21 @@
 # Mauvais Joueurs
 
 Web app française pour jouer entre amis : suivi des scores de jeux de société, et un loup-garou jouable
-sur téléphone. Chaque joueur a un compte, appartient à des groupes, et gagne des points de progression.
+sur téléphone. Chaque joueur appartient à des groupes et gagne des points de progression ; le compte est facultatif.
 
 **Stack** : Next.js 16 (App Router) · TypeScript · Tailwind · Neon (Postgres + Neon Auth) · Drizzle · Vitest · Vercel
+
+## Accès
+
+- **Accueil** : deux boutons, « Lancer une partie » (`/jouer` : nouveau groupe ou groupe existant, puis choix du jeu)
+  et « Rejoindre une partie » (`/rejoindre` : le code du groupe). Le bouton en haut sert à se connecter.
+- La première fois qu'une page demande un joueur, `/bienvenue` propose **de se connecter** (ou de créer un compte),
+  **ou de jouer sans compte** sous le nom de son choix. Le lien d'invitation `/rejoindre/<code>` propose le même choix.
+- **Joueur sans compte** : un cookie httpOnly (`mj_invite`) garde un jeton aléatoire, la base n'en garde que
+  l'empreinte (`players.guest_token_hash`, voir `src/lib/guest.ts`). Il joue à tout, loup-garou et dés compris.
+  S'il crée un compte (ou se connecte à un compte encore jamais utilisé) depuis le même navigateur, son joueur
+  devient celui du compte avec ses groupes et ses parties. Sans cookie, il est perdu.
+- **Joueur sans téléphone** : ajouté à la main dans un groupe, il n'apparaît que dans les feuilles de score.
 
 ## Ce que fait l'app
 
@@ -14,7 +26,8 @@ sur téléphone. Chaque joueur a un compte, appartient à des groupes, et gagne 
 | Loup-garou | jeu | 6 à 18 joueurs, chacun sur son téléphone, narration à voix haute par le meneur |
 | Dés menteurs | jeu | 2 à 8 joueurs, chacun sur son téléphone (dés secrets), annonces et « Menteur ! » ; classement par ordre d'élimination |
 
-- **Groupes** : on les crée, on y invite avec un code, on peut y ajouter des invités sans compte (suivi des points uniquement).
+- **Groupes** : on les crée, on y invite avec un code, on peut y ajouter à la main des joueurs sans téléphone (suivi des points uniquement).
+  La page du groupe se relit toute seule toutes les 5 s pour voir arriver les amis et les parties lancées.
 - **Classement du groupe** et **profil** : points de progression par jeu.
 - **Saisons** : un trimestre civil en heure de Paris (T1 janv.–mars … T4 oct.–déc.). Le classement du groupe repart à zéro à chaque
   saison, avec un palmarès des champions (il faut finir en tête avec au moins 3 parties). Aucune gestion manuelle : la saison d'une
@@ -31,7 +44,7 @@ Rôles : loup-garou, villageois, voyante, sorcière, chasseur, Cupidon (spéciau
 Le créateur de la partie est le **meneur** : il ne joue pas forcément, son téléphone lit l'histoire et peut
 débloquer une étape. L'état complet reste côté serveur ; chaque joueur ne reçoit que sa vue
 (`viewFor`), et l'écran se met à jour par sondage léger toutes les 2,5 s (pas de temps réel).
-Limites : joueurs avec compte uniquement, pas de minuterie.
+Limites : chaque joueur sur son téléphone (avec un compte ou sans), pas de minuterie.
 
 ## Démarrer
 
@@ -92,7 +105,7 @@ src/
 │  ├─ loup-garou/       moteur (machine à états) + vues filtrées par joueur
 │  └─ des-menteurs/     moteur des dés menteurs (même principe)
 ├─ lib/                 accès aux données (groupes, parties, loup-garou), classement, progression, saisons, badges
-└─ proxy.ts             protège toutes les pages sauf l'accueil, /auth et /rejoindre
+└─ proxy.ts             demande un joueur (compte ou cookie invité) partout sauf l'accueil, /bienvenue, /auth et /rejoindre
 drizzle/                migrations SQL générées
 ```
 

@@ -13,12 +13,15 @@ import {
 } from "drizzle-orm/pg-core";
 
 /**
- * Profil joueur. `authUserId` sera relié à Neon Auth une fois configuré ;
- * il reste nullable pour permettre les invités (joueurs sans compte).
+ * Profil joueur. Trois sortes de joueurs :
+ * - avec compte : `authUserId` relié à Neon Auth ;
+ * - sans compte, sur son téléphone : `guestTokenHash` = empreinte du jeton du cookie invité (src/lib/guest.ts) ;
+ * - ajouté à la main dans un groupe (ni l'un ni l'autre) : il n'apparaît que dans les feuilles de score.
  */
 export const players = pgTable("players", {
   id: uuid("id").primaryKey().defaultRandom(),
   authUserId: text("auth_user_id").unique(),
+  guestTokenHash: text("guest_token_hash").unique(),
   displayName: text("display_name").notNull(),
   avatarUrl: text("avatar_url"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

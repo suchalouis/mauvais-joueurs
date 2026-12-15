@@ -29,7 +29,7 @@ export function SeatPicker({
   min: number;
   max: number;
   meId?: string;
-  /** Faux quand chacun joue depuis son téléphone (loup-garou) : un invité sans compte ne peut pas être choisi. */
+  /** Faux quand chacun joue depuis son téléphone (loup-garou, dés) : un invité ajouté à la main ne peut pas être choisi. */
   allowGuests?: boolean;
   /** Phrase qui explique à quoi sert l'ordre pour ce jeu. */
   orderHint: string;
@@ -65,7 +65,7 @@ export function SeatPicker({
               {m.playerId === meId && <span className="rounded-full bg-current/10 px-2 py-0.5 text-xs opacity-70">Toi</span>}
               {m.isGuest && (
                 <span className="rounded-full bg-current/10 px-2 py-0.5 text-xs opacity-70">
-                  {allowGuests ? "Invité" : "Invité sans compte"}
+                  {allowGuests ? "Invité" : "Sans téléphone"}
                 </span>
               )}
             </button>

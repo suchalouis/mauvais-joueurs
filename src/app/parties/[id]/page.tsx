@@ -33,7 +33,7 @@ async function MatchContent({ params, searchParams }: { params: Params; searchPa
   if (!isUuid(id)) notFound();
 
   const player = await getCurrentPlayer();
-  if (!player) redirect(`/auth/sign-in?redirectTo=/parties/${id}`);
+  if (!player) redirect(`/bienvenue?redirectTo=/parties/${id}`);
 
   const data = await getMatch(id, player.id);
   if (!data) notFound();

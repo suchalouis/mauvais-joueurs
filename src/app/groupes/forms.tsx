@@ -4,7 +4,9 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import {
   addGuestAction,
   createGroupAction,
+  joinByCodeAction,
   joinGroupAction,
+  launchGroupAction,
   type GroupFormState,
 } from "./actions";
 
@@ -53,6 +55,51 @@ export function JoinGroupForm({ defaultCode = "" }: { defaultCode?: string }) {
           autoComplete="off"
           placeholder="ABC123"
           className={`${inputClass} font-mono uppercase tracking-widest`}
+        />
+      </label>
+      <Error message={state.error} />
+      <button type="submit" disabled={pending} className={primaryButton}>
+        {pending ? "Un instant…" : "Rejoindre"}
+      </button>
+    </form>
+  );
+}
+
+/** « Lancer une partie » : crée le groupe de la partie, nom facultatif. */
+export function LaunchGroupForm({ placeholder }: { placeholder: string }) {
+  const [state, action, pending] = useActionState<GroupFormState, FormData>(launchGroupAction, {});
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
+        <span>
+          Nom du groupe <span className="font-normal opacity-60">(facultatif)</span>
+        </span>
+        <input name="name" maxLength={40} placeholder={placeholder} className={inputClass} />
+      </label>
+      <Error message={state.error} />
+      <button type="submit" disabled={pending} className={primaryButton}>
+        {pending ? "Création…" : "Créer et inviter mes amis"}
+      </button>
+    </form>
+  );
+}
+
+/** « Rejoindre une partie » : le code donné par un ami. */
+export function JoinByCodeForm() {
+  const [state, action, pending] = useActionState<GroupFormState, FormData>(joinByCodeAction, {});
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
+        Code de la partie
+        <input
+          name="code"
+          required
+          maxLength={12}
+          autoCapitalize="characters"
+          autoComplete="off"
+          autoFocus
+          placeholder="ABC123"
+          className={`${inputClass} text-center font-mono text-2xl uppercase tracking-[0.3em]`}
         />
       </label>
       <Error message={state.error} />

@@ -11,6 +11,7 @@ import { seasonKeyOf, seasonLabel } from "@/lib/seasons";
 import { isUuid, MAX_MEMBERS } from "@/lib/group-input";
 import { deleteGroupAction, removeMemberAction } from "../actions";
 import { AddGuestForm, ConfirmButton, CopyInviteButton } from "../forms";
+import { LiveRefresh } from "./live-refresh";
 
 const smallButton = "rounded-lg border border-current/20 px-2.5 py-1 text-xs hover:bg-current/5";
 
@@ -19,7 +20,7 @@ async function GroupContent({ params }: { params: PageProps<"/groupes/[id]">["pa
   if (!isUuid(id)) notFound();
 
   const player = await getCurrentPlayer();
-  if (!player) redirect(`/auth/sign-in?redirectTo=/groupes/${id}`);
+  if (!player) redirect(`/bienvenue?redirectTo=/groupes/${id}`);
 
   // Non-membre = groupe « inexistant » : on ne révèle rien.
   const detail = await getGroupDetail(id, player.id);
@@ -36,7 +37,21 @@ async function GroupContent({ params }: { params: PageProps<"/groupes/[id]">["pa
 
   return (
     <>
+      <LiveRefresh />
       <h1 className="text-2xl font-bold">{group.name}</h1>
+
+      <section className="flex flex-col gap-3 rounded-xl border border-violet-500/40 bg-violet-500/5 p-4">
+        <h2 className="font-semibold">Inviter des amis</h2>
+        <p className="text-sm opacity-70">
+          Ils choisissent « Rejoindre une partie » sur l&apos;accueil et entrent ce code, ou ouvrent le lien :
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <code className="rounded-lg bg-current/10 px-4 py-2 font-mono text-2xl font-bold tracking-[0.3em]">
+            {group.inviteCode}
+          </code>
+          <CopyInviteButton code={group.inviteCode} />
+        </div>
+      </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">Parties</h2>
@@ -97,17 +112,6 @@ async function GroupContent({ params }: { params: PageProps<"/groupes/[id]">["pa
         )}
       </section>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-current/10 p-4">
-        <h2 className="font-semibold">Inviter des amis</h2>
-        <p className="text-sm opacity-70">Partage ce code, ou envoie directement le lien :</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <code className="rounded-lg bg-current/10 px-4 py-2 font-mono text-2xl font-bold tracking-[0.3em]">
-            {group.inviteCode}
-          </code>
-          <CopyInviteButton code={group.inviteCode} />
-        </div>
-      </section>
-
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">
           Joueurs ({members.length}/{MAX_MEMBERS})
@@ -123,8 +127,10 @@ async function GroupContent({ params }: { params: PageProps<"/groupes/[id]">["pa
                     Propriétaire
                   </span>
                 )}
-                {m.isGuest && (
-                  <span className="rounded-full bg-current/10 px-2 py-0.5 text-xs opacity-70">Invité</span>
+                {m.isGuest ? (
+                  <span className="rounded-full bg-current/10 px-2 py-0.5 text-xs opacity-70">Sans téléphone</span>
+                ) : (
+                  !m.hasAccount && <span className="rounded-full bg-current/10 px-2 py-0.5 text-xs opacity-70">Sans compte</span>
                 )}
               </span>
 
@@ -150,9 +156,10 @@ async function GroupContent({ params }: { params: PageProps<"/groupes/[id]">["pa
       </section>
 
       <section className="flex flex-col gap-3 rounded-xl border border-current/10 p-4">
-        <h2 className="font-semibold">Ajouter un invité</h2>
+        <h2 className="font-semibold">Ajouter un joueur sans téléphone</h2>
         <p className="text-sm opacity-70">
-          Pour un ami sans compte : il pourra jouer et apparaître dans les scores. Tu pourras le relier à un vrai compte plus tard.
+          Pour un ami qui n&apos;a pas son téléphone : il apparaîtra dans les feuilles de score (tarot, Skull King),
+          mais ne pourra pas jouer au loup-garou ni aux dés. Avec son téléphone, il rejoint plutôt avec le code, même sans compte.
         </p>
         <AddGuestForm groupId={group.id} />
       </section>

@@ -20,7 +20,7 @@ async function Content({ params }: { params: PageProps<"/groupes/[id]/nouvelle-p
   if (!isUuid(id) || !game || (!hasScoreSheet(jeu) && !isWolf && !isDice)) notFound();
 
   const player = await getCurrentPlayer();
-  if (!player) redirect(`/auth/sign-in?redirectTo=/groupes/${id}/nouvelle-partie/${jeu}`);
+  if (!player) redirect(`/bienvenue?redirectTo=/groupes/${id}/nouvelle-partie/${jeu}`);
   const detail = await getGroupDetail(id, player.id);
   if (!detail) notFound();
 

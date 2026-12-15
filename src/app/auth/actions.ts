@@ -2,14 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
+import { endGuestSession } from "@/lib/guest";
+import { safeRedirect } from "@/lib/safe-redirect";
 
 export type AuthFormState = { error?: string; email?: string; name?: string };
-
-/** N'accepte que des chemins internes (évite les redirections ouvertes). */
-function safeRedirect(value: FormDataEntryValue | null): string {
-  const path = typeof value === "string" ? value : "";
-  return path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\") ? path : "/";
-}
 
 function translate(message: string | undefined, fallback: string): string {
   const m = (message ?? "").toLowerCase();
@@ -46,5 +42,7 @@ export async function signUpAction(_prev: AuthFormState, formData: FormData): Pr
 
 export async function signOutAction() {
   await auth.signOut();
+  // Un invité repris par le compte garde un cookie devenu inutile : on le retire aussi.
+  await endGuestSession();
   redirect("/");
 }

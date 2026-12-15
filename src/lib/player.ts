@@ -1,15 +1,22 @@
 import "server-only";
 import { connection } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { players } from "@/db/schema";
 import { auth } from "@/lib/auth/server";
+import { getGuestPlayer } from "@/lib/guest";
 
 export type Player = typeof players.$inferSelect;
 
+/** Joueur sans compte (session invité sur ce navigateur). */
+export const isGuestPlayer = (player: Player) => player.authUserId === null;
+
 /**
- * Retourne le profil joueur de l'utilisateur connecté, en le créant à la première visite.
- * Retourne null si personne n'est connecté.
+ * Retourne le joueur de ce navigateur : celui du compte connecté (créé à la première visite),
+ * sinon celui de la session invité (src/lib/guest.ts), sinon null.
+ *
+ * Un invité qui se connecte à un compte encore sans joueur garde ses groupes et ses parties :
+ * son joueur invité devient celui du compte.
  */
 export async function getCurrentPlayer(): Promise<Player | null> {
   // Attend une vraie requête : le prérendu s'arrête ici. Sans ça, le SDK d'auth lit les cookies
@@ -19,10 +26,24 @@ export async function getCurrentPlayer(): Promise<Player | null> {
 
   const { data: session } = await auth.getSession();
   const user = session?.user;
-  if (!user) return null;
+  if (!user) return getGuestPlayer();
 
   const existing = await db.query.players.findFirst({ where: eq(players.authUserId, user.id) });
   if (existing) return existing;
+
+  const guest = await getGuestPlayer();
+  if (guest) {
+    try {
+      const [adopted] = await db
+        .update(players)
+        .set({ authUserId: user.id, guestTokenHash: null, displayName: user.name || guest.displayName })
+        .where(and(eq(players.id, guest.id), isNull(players.authUserId)))
+        .returning();
+      if (adopted) return adopted;
+    } catch {
+      // Création concurrente du joueur du compte (contrainte unique) : on retombe sur le cas normal.
+    }
+  }
 
   const [created] = await db
     .insert(players)

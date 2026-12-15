@@ -90,6 +90,7 @@ export async function getGroupDetail(groupId: string, playerId: string) {
       playerId: players.id,
       displayName: players.displayName,
       authUserId: players.authUserId,
+      guestTokenHash: players.guestTokenHash,
       role: groupMembers.role,
     })
     .from(groupMembers)
@@ -104,12 +105,14 @@ export async function getGroupDetail(groupId: string, playerId: string) {
       playerId: r.playerId,
       displayName: r.displayName,
       role: r.role,
-      isGuest: r.authUserId === null,
+      // Ajouté à la main : n'a pas de téléphone dans la partie (ni compte, ni session invité).
+      isGuest: r.authUserId === null && r.guestTokenHash === null,
+      hasAccount: r.authUserId !== null,
     })),
   };
 }
 
-/** Ajoute un invité (joueur sans compte). Tout membre du groupe peut le faire. */
+/** Ajoute à la main un invité sans téléphone (suivi des points seulement). Tout membre du groupe peut le faire. */
 export async function addGuest(groupId: string, requesterId: string, name: string): Promise<Result<{ playerId: string }>> {
   if (!(await getRole(groupId, requesterId))) return fail("Tu ne fais pas partie de ce groupe.");
   if ((await memberCount(groupId)) >= MAX_MEMBERS) return fail("Ce groupe est complet.");
