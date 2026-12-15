@@ -75,6 +75,7 @@ const MASTER_BADGES: Record<string, { icon: string; name: string }> = {
   tarot: { icon: "🎴", name: "Maître du tarot" },
   "skull-king": { icon: "🏴‍☠️", name: "Capitaine pirate" },
   "loup-garou": { icon: "🐺", name: "Chef de meute" },
+  "des-menteurs": { icon: "🤥", name: "Roi du bluff" },
 };
 
 const dates = (ms: PlayedMatch[]) => ms.map((m) => m.finishedAt);

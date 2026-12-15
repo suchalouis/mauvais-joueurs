@@ -12,6 +12,7 @@ sur téléphone. Chaque joueur a un compte, appartient à des groupes, et gagne 
 | Tarot | suivi des points | 3 à 5 joueurs, règles FFT, graphique d'évolution |
 | Skull King | suivi des points | 2 à 8 joueurs, 10 manches, paris / plis / bonus |
 | Loup-garou | jeu | 6 à 18 joueurs, chacun sur son téléphone, narration à voix haute par le meneur |
+| Dés menteurs | jeu | 2 à 8 joueurs, chacun sur son téléphone (dés secrets), annonces et « Menteur ! » ; classement par ordre d'élimination |
 
 - **Groupes** : on les crée, on y invite avec un code, on peut y ajouter des invités sans compte (suivi des points uniquement).
 - **Classement du groupe** et **profil** : points de progression par jeu.
@@ -20,7 +21,7 @@ sur téléphone. Chaque joueur a un compte, appartient à des groupes, et gagne 
   partie est celle de sa date de fin (`src/lib/seasons.ts`, la même règle en SQL et en code).
 - **Badges** : calculés à la volée à partir de l'historique des parties terminées, sans table dédiée
   (`src/lib/badges.ts`) ; changer une règle recalcule tout seul. Ils sont affichés sur le profil, avec la progression des badges à venir.
-- **Points de progression** : `poids du jeu × max(10, 100 × (n − rang) / (n − 1))`. Poids : tarot 3, Skull King 2, loup-garou 2.
+- **Points de progression** : `poids du jeu × max(10, 100 × (n − rang) / (n − 1))`. Poids : tarot 3, Skull King 2, loup-garou 2, dés menteurs 2.
   Au loup-garou, les vainqueurs sont au rang 1 et les autres derniers (points de participation).
 - **Installable** sur téléphone (manifeste + icône) ; l'écran reste allumé pendant une partie de loup-garou.
 
@@ -88,7 +89,8 @@ src/
 │  ├─ catalog.ts        liste des jeux, poids, nombre de joueurs
 │  ├─ tarot/            points (règles FFT), formulaire, libellés
 │  ├─ skull-king/       points, formulaire
-│  └─ loup-garou/       moteur (machine à états) + vues filtrées par joueur
+│  ├─ loup-garou/       moteur (machine à états) + vues filtrées par joueur
+│  └─ des-menteurs/     moteur des dés menteurs (même principe)
 ├─ lib/                 accès aux données (groupes, parties, loup-garou), classement, progression, saisons, badges
 └─ proxy.ts             protège toutes les pages sauf l'accueil, /auth et /rejoindre
 drizzle/                migrations SQL générées

@@ -1,3 +1,4 @@
+import { GAMES } from "../games/catalog";
 import { describe, expect, it } from "vitest";
 import { computeBadges, type PlayedMatch } from "./badges";
 
@@ -57,8 +58,10 @@ describe("computeBadges", () => {
 
   it("touche-à-tout : un point par jeu essayé", () => {
     expect(badge([m(1, "tarot", false), m(2, "tarot", false)], "all-rounder").progress.current).toBe(1);
-    const h = [m(1, "tarot", false), m(2, "skull-king", false), m(3, "loup-garou", false)];
-    expect(badge(h, "all-rounder")).toMatchObject({ earned: true, earnedAt: day(3) });
+    // Un jeu de chaque : le badge est obtenu à la date du dernier jeu du catalogue essayé.
+    const h = GAMES.map((g, i) => m(i + 1, g.slug, false));
+    expect(badge(h, "all-rounder")).toMatchObject({ earned: true, earnedAt: day(GAMES.length) });
+    expect(badge(h.slice(0, -1), "all-rounder").earned).toBe(false);
   });
 
   it("maîtres de jeu : 5 victoires dans CE jeu", () => {
